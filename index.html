@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="vi" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Embed sang Link Xem Video | Công cụ Chuyển đổi Nhanh</title>
+    <!-- Tải Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Cấu hình Tailwind -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        yt: {
+                            red: '#FF0000',
+                            dark: '#CC0000',
+                            light: '#FFF1F1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Thanh thông báo Toast (Thay thế cho alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- Logo & Tên công cụ -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white shadow-lg shadow-red-600/20">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-tight text-slate-900 dark:text-white">YT Embed Converter</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Chuyển đổi link nhúng sang link xem video</p>
+                </div>
+            </div>
+
+            <!-- Nút chuyển đổi giao diện Sáng / Tối -->
+            <button id="theme-toggle" type="button" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Đổi giao diện Sáng/Tối">
+                <!-- Icon Mặt trời (hiện ở Dark mode) -->
+                <svg id="theme-icon-light" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                </svg>
+                <!-- Icon Mặt trăng (hiện ở Light mode) -->
+                <svg id="theme-icon-dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+        
+        <!-- Điều hướng chế độ (Tab Switcher) -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="inline-flex p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50">
+                <button id="tab-single" onclick="switchMode('single')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                    </svg>
+                    Chuyển đổi đơn lẻ
+                </button>
+                <button id="tab-batch" onclick="switchMode('batch')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                    </svg>
+                    Chuyển đổi hàng loạt
+                </button>
+            </div>
+
+            <!-- Nút nạp dữ liệu mẫu -->
+            <button onclick="fillSampleData()" class="text-xs font-medium text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                Dùng thử dữ liệu mẫu
+            </button>
+        </div>
+
+        <!-- ==================== CHẾ ĐỘ ĐƠN LẺ ==================== -->
+        <section id="section-single" class="space-y-6">
+            <!-- Khu vực nhập liệu -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="single-input" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Dán link Embed hoặc toàn bộ mã nhúng &lt;iframe&gt;
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <button onclick="pasteFromClipboard('single-input')" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            Dán
+                        </button>
+                        <button onclick="clearSingleInput()" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 dark:bg-slate-800 dark:hover:bg-red-950/50 text-slate-600 hover:text-red-600 dark:text-slate-300 dark:hover:text-red-400 transition-colors">
+                            Xóa
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="single-input" rows="3" oninput="handleSingleInput()" placeholder='Ví dụ: https://www.youtube.com/embed/dQw4w9WgXcQ?start=42&#10;Hoặc: <iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" ...></iframe>' class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-red-500 dark:focus:border-red-500 focus:ring-2 focus:ring-red-500/20 p-3.5 text-sm font-mono text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 outline-none transition-all resize-y"></textarea>
+
+                <!-- Thông báo lỗi định dạng -->
+                <div id="single-error" class="hidden mt-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>Không tìm thấy Video ID YouTube hợp lệ. Vui lòng kiểm tra lại đường dẫn hoặc mã iframe.</span>
+                </div>
+            </div>
+
+            <!-- Khu vực Kết quả & Xem trước (Ẩn khi chưa có dữ liệu hợp lệ) -->
+            <div id="single-result-container" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Cột trái: Các đường dẫn sau khi chuyển đổi (7 cột) -->
+                <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-5">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                Kết quả chuyển đổi
+                            </span>
+                            <!-- Thẻ thông tin Video ID & Thời gian -->
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-600 dark:text-slate-300">
+                                    ID: <strong id="res-video-id" class="text-slate-900 dark:text-white">---</strong>
+                                </span>
+                                <span id="res-time-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/50 text-xs font-medium text-amber-700 dark:text-amber-400">
+                                    Bắt đầu: <strong id="res-time-text">0s</strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Link chuẩn (watch?v=) -->
+                        <div class="mt-4">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                                Link xem tiêu chuẩn (Watch URL)
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input id="res-watch-url" type="text" readonly class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-mono text-slate-800 dark:text-slate-200 outline-none select-all">
+                                <button onclick="copyValue('res-watch-url', 'Đã sao chép link tiêu chuẩn!')" class="shrink-0 p-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium text-sm transition-colors flex items-center gap-1.5 shadow-sm" title="Sao chép link">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    <span class="hidden sm:inline">Copy</span>
+                                </button>
+                                <a id="btn-open-watch" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Mở trong tab mới">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Link rút gọn (youtu.be) -->
+                        <div class="mt-4">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                                Link chia sẻ rút gọn (Short URL)
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input id="res-short-url" type="text" readonly class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-mono text-slate-800 dark:text-slate-200 outline-none select-all">
+                                <button onclick="copyValue('res-short-url', 'Đã sao chép link rút gọn!')" class="shrink-0 p-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-medium text-sm transition-colors flex items-center gap-1.5 shadow-sm" title="Sao chép link rút gọn">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    <span class="hidden sm:inline">Copy</span>
+                                </button>
+                                <a id="btn-open-short" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Mở trong tab mới">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tùy chọn bổ sung: Chỉnh sửa thời gian bắt đầu -->
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Tùy chỉnh mốc thời gian (giây):</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input id="custom-start-sec" type="number" min="0" placeholder="0" oninput="updateCustomTime()" class="w-24 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-mono text-slate-800 dark:text-slate-200 outline-none focus:border-red-500">
+                            <button onclick="saveCurrentToHistory()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400 text-xs font-medium transition-colors flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                Lưu lịch sử
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Xem trước Video (Preview) (5 cột) -->
+                <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Xem trước Video
+                        </span>
+                        <button id="toggle-player-btn" onclick="toggleInteractivePlayer()" class="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
+                            Phát trực tiếp
+                        </button>
+                    </div>
+
+                    <!-- Khung tỷ lệ 16:9 -->
+                    <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 group">
+                        <!-- Ảnh Thumbnail + Nút Play -->
+                        <div id="preview-thumbnail-box" onclick="toggleInteractivePlayer()" class="w-full h-full relative cursor-pointer">
+                            <img id="preview-thumbnail" src="https://placehold.co/640x360/0f172a/ffffff?text=YouTube+Preview" onerror="this.src='https://placehold.co/640x360/0f172a/ffffff?text=Video+Preview'" alt="Thumbnail Video" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            <div class="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                                <div class="w-14 h-10 rounded-xl bg-red-600 group-hover:bg-red-500 text-white flex items-center justify-center shadow-xl transition-transform group-hover:scale-110">
+                                    <svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M8 5v14l11-7z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Iframe phát video trực tiếp (Chỉ tải khi người dùng bấm phát để tối ưu tốc độ) -->
+                        <div id="preview-iframe-box" class="hidden w-full h-full"></div>
+                    </div>
+                    <p class="mt-2.5 text-xs text-slate-500 dark:text-slate-400 text-center">
+                        Nhấp vào ảnh thu nhỏ để kiểm tra phát video ngay tại đây
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CHẾ ĐỘ HÀNG LOẠT (BATCH MODE) ==================== -->
+        <section id="section-batch" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Cột nhập danh sách -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="batch-input" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Danh sách link Embed hoặc mã &lt;iframe&gt; (mỗi dòng 1 mục)
+                        </label>
+                        <button onclick="clearBatchInput()" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-red-50 dark:bg-slate-800 dark:hover:bg-red-950/50 text-slate-600 hover:text-red-600 dark:text-slate-300 transition-colors">
+                            Xóa tất cả
+                        </button>
+                    </div>
+                    <textarea id="batch-input" rows="8" placeholder="Dán nhiều đường dẫn embed hoặc mã iframe vào đây, mỗi link trên một dòng..." class="w-full flex-1 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 p-3.5 text-xs font-mono text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 outline-none transition-all resize-y"></textarea>
+                    
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Định dạng xuất:</span>
+                            <select id="batch-format" onchange="processBatch()" class="rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none">
+                                <option value="watch">Link chuẩn (youtube.com/watch?v=...)</option>
+                                <option value="short">Link rút gọn (youtu.be/...)</option>
+                            </select>
+                        </div>
+                        <button onclick="processBatch(true)" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            Chuyển đổi ngay
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cột kết quả hàng loạt -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Kết quả (<span id="batch-count" class="text-red-600">0</span> link hợp lệ)
+                        </span>
+                        <button onclick="copyValue('batch-output', 'Đã sao chép toàn bộ danh sách link!')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition-colors flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            Sao chép tất cả
+                        </button>
+                    </div>
+                    <textarea id="batch-output" rows="8" readonly placeholder="Danh sách link sau khi chuyển đổi sẽ hiển thị tại đây..." class="w-full flex-1 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs font-mono text-emerald-700 dark:text-emerald-400 placeholder-slate-400 dark:placeholder-slate-600 outline-none resize-y"></textarea>
+                    <p id="batch-summary" class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                        Hỗ trợ tự động lọc bỏ các dòng trống hoặc văn bản thừa xung quanh mã nhúng.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== LỊCH SỬ CHUYỂN ĐỔI GẦN ĐÂY ==================== -->
+        <section class="mt-10 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Lịch sử chuyển đổi gần đây</h2>
+                </div>
+                <button id="clear-history-btn" onclick="clearHistory()" class="hidden text-xs font-medium text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 transition-colors">
+                    Xóa lịch sử
+                </button>
+            </div>
+
+            <!-- Danh sách lịch sử -->
+            <div id="history-list" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- Trạng thái trống -->
+                <div id="history-empty" class="py-8 text-center text-sm text-slate-400 dark:text-slate-500">
+                    Chưa có lịch sử chuyển đổi nào. Các link bạn chuyển đổi sẽ tự động lưu tại đây.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 mt-12">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p>Hỗ trợ các định dạng: <code class="font-mono text-slate-700 dark:text-slate-300">youtube.com/embed/</code>, <code class="font-mono text-slate-700 dark:text-slate-300">youtube-nocookie.com/embed/</code>, và mã <code class="font-mono text-slate-700 dark:text-slate-300">&lt;iframe&gt;</code>.</p>
+            <p>Xử lý hoàn toàn trên trình duyệt • Bảo mật & Nhanh chóng</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MÃ JAVASCRIPT XỬ LÝ LOGIC ==================== -->
+    <script>
+        // Khóa lưu trữ LocalStorage
+        const STORAGE_HISTORY_KEY = 'yt_embed_converter_history_v1';
+        const STORAGE_THEME_KEY = 'yt_embed_converter_theme';
+
+        // Biến trạng thái hiện tại
+        let currentParsedData = null;
+        let isPlayerActive = false;
+
+        /**
+         * Khởi tạo giao diện khi tải trang
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            renderHistory();
+        });
+
+        /**
+         * Quản lý giao diện Sáng / Tối (Dark Mode)
+         */
+        function initTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcons(true);
+            } else {
+                document.documentElement.classList.remove('dark');
+                updateThemeIcons(false);
+            }
+
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
+                updateThemeIcons(isDark);
+            });
+        }
+
+        function updateThemeIcons(isDark) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+            if (isDark) {
+                lightIcon.classList.remove('hidden');
+                darkIcon.classList.add('hidden');
+            } else {
+                lightIcon.classList.add('hidden');
+                darkIcon.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Hiển thị thông báo Toast góc màn hình (Thay thế hoàn toàn alert)
+         */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'error' 
+                ? 'bg-red-600 text-white' 
+                : 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700';
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            
+            const iconSvg = type === 'error'
+                ? `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+                : `<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+
+            toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+            container.appendChild(toast);
+
+            // Hiệu ứng hiện
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Tự động ẩn sau 2.8 giây
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        /**
+         * Chuyển đổi giữa Tab Đơn lẻ và Tab Hàng loạt
+         */
+        function switchMode(mode) {
+            const tabSingle = document.getElementById('tab-single');
+            const tabBatch = document.getElementById('tab-batch');
+            const secSingle = document.getElementById('section-single');
+            const secBatch = document.getElementById('section-batch');
+
+            const activeClasses = ['bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'font-semibold'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-400', 'font-medium'];
+
+            if (mode === 'single') {
+                secSingle.classList.remove('hidden');
+                secBatch.classList.add('hidden');
+                tabSingle.classList.add(...activeClasses);
+                tabSingle.classList.remove(...inactiveClasses);
+                tabBatch.classList.remove(...activeClasses);
+                tabBatch.classList.add(...inactiveClasses);
+            } else {
+                secSingle.classList.add('hidden');
+                secBatch.classList.remove('hidden');
+                tabBatch.classList.add(...activeClasses);
+                tabBatch.classList.remove(...inactiveClasses);
+                tabSingle.classList.remove(...activeClasses);
+                tabSingle.classList.add(...inactiveClasses);
+            }
+        }
+
+        /**
+         * Hàm lõi: Phân tích chuỗi đầu vào (link embed, iframe, watch, youtu.be)
+         * Trả về đối tượng { videoId, startSeconds } hoặc null nếu không hợp lệ
+         */
+        function parseYouTubeInput(rawText) {
+            if (!rawText || typeof rawText !== 'string') return null;
+            let text = rawText.trim();
+
+            // 1. Nếu là thẻ <iframe ... src="...">, trích xuất thuộc tính src trước
+            const srcMatch = text.match(/src=["']([^"']+)["']/i);
+            if (srcMatch && srcMatch[1]) {
+                text = srcMatch[1];
+            }
+
+            // Chuẩn hóa giao thức nếu thiếu (ví dụ: //www.youtube.com/embed/...)
+            if (text.startsWith('//')) {
+                text = 'https:' + text;
+            }
+
+            // 2. Trích xuất Video ID bằng Regex bao quát các định dạng phổ biến của YouTube
+            // Hỗ trợ: /embed/ID, /v/ID, /shorts/ID, watch?v=ID, youtu.be/ID
+            const idRegex = /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|shorts\/|watch\?v=|watch\?.+&v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i;
+            const idMatch = text.match(idRegex);
+
+            if (!idMatch || !idMatch[1]) {
+                return null;
+            }
+
+            const videoId = idMatch[1];
+            let startSeconds = 0;
+
+            // 3. Trích xuất tham số thời gian bắt đầu (start= hoặc t=)
+            try {
+                // Thay thế &amp; thành & trong trường hợp copy từ mã HTML bị encode
+                const cleanUrlStr = text.replace(/&amp;/g, '&');
+                const urlObj = new URL(cleanUrlStr.startsWith('http') ? cleanUrlStr : 'https://' + cleanUrlStr);
+                const startParam = urlObj.searchParams.get('start') || urlObj.searchParams.get('t');
+                
+                if (startParam) {
+                    startSeconds = parseTimeParamToSeconds(startParam);
+                }
+            } catch (e) {
+                // Fallback dùng Regex nếu URL không chuẩn cấu trúc
+                const timeMatch = text.match(/[?&](?:start|t)=([0-9hms]+)/i);
+                if (timeMatch && timeMatch[1]) {
+                    startSeconds = parseTimeParamToSeconds(timeMatch[1]);
+                }
+            }
+
+            return {
+                videoId,
+                startSeconds
+            };
+        }
+
+        /**
+         * Chuyển đổi chuỗi thời gian (vd: "90", "90s", "1m30s", "1h2m3s") sang tổng số giây
+         */
+        function parseTimeParamToSeconds(timeStr) {
+            if (!timeStr) return 0;
+            // Nếu chỉ là số nguyên
+            if (/^\d+$/.test(timeStr)) {
+                return parseInt(timeStr, 10);
+            }
+            let totalSeconds = 0;
+            const hours = timeStr.match(/(\d+)h/i);
+            const minutes = timeStr.match(/(\d+)m/i);
+            const seconds = timeStr.match(/(\d+)s/i);
+
+            if (hours) totalSeconds += parseInt(hours[1], 10) * 3600;
+            if (minutes) totalSeconds += parseInt(minutes[1], 10) * 60;
+            if (seconds) totalSeconds += parseInt(seconds[1], 10);
+
+            return totalSeconds;
+        }
+
+        /**
+         * Định dạng số giây thành chuỗi dễ đọc (vd: 125 -> "2m 5s (125s)")
+         */
+        function formatSecondsReadable(sec) {
+            if (!sec || sec <= 0) return '0s';
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            let parts = [];
+            if (h > 0) parts.push(`${h}h`);
+            if (m > 0) parts.push(`${m}m`);
+            if (s > 0 || parts.length === 0) parts.push(`${s}s`);
+            return `${parts.join(' ')} (${sec}s)`;
+        }
+
+        /**
+         * Tạo các đường dẫn đích từ videoId và startSeconds
+         */
+        function buildYouTubeUrls(videoId, startSeconds) {
+            let watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+            let shortUrl = `https://youtu.be/${videoId}`;
+
+            if (startSeconds && startSeconds > 0) {
+                watchUrl += `&t=${startSeconds}s`;
+                shortUrl += `?t=${startSeconds}`;
+            }
+
+            return { watchUrl, shortUrl };
+        }
+
+        /**
+         * Xử lý sự kiện khi người dùng nhập liệu ở chế độ Đơn lẻ
+         */
+        function handleSingleInput() {
+            const inputVal = document.getElementById('single-input').value.trim();
+            const errorBox = document.getElementById('single-error');
+            const resultContainer = document.getElementById('single-result-container');
+
+            if (!inputVal) {
+                errorBox.classList.add('hidden');
+                resultContainer.classList.add('hidden');
+                currentParsedData = null;
+                return;
+            }
+
+            const parsed = parseYouTubeInput(inputVal);
+
+            if (!parsed) {
+                errorBox.classList.remove('hidden');
+                resultContainer.classList.add('hidden');
+                currentParsedData = null;
+                return;
+            }
+
+            // Hợp lệ -> Ẩn lỗi, hiện kết quả
+            errorBox.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            currentParsedData = parsed;
+
+            // Cập nhật ô tùy chỉnh thời gian
+            document.getElementById('custom-start-sec').value = parsed.startSeconds > 0 ? parsed.startSeconds : '';
+
+            updateSingleOutputUI(parsed.videoId, parsed.startSeconds);
+            resetPreviewPlayer(parsed.videoId, parsed.startSeconds);
+
+            // Tự động lưu vào lịch sử (có debounce nhẹ để tránh lưu từng ký tự khi đang gõ)
+            clearTimeout(window.historySaveTimer);
+            window.historySaveTimer = setTimeout(() => {
+                addToHistory(parsed.videoId, parsed.startSeconds);
+            }, 1200);
+        }
+
+        /**
+         * Cập nhật giao diện hiển thị kết quả link đơn lẻ
+         */
+        function updateSingleOutputUI(videoId, startSeconds) {
+            const { watchUrl, shortUrl } = buildYouTubeUrls(videoId, startSeconds);
+
+            document.getElementById('res-video-id').textContent = videoId;
+            document.getElementById('res-watch-url').value = watchUrl;
+            document.getElementById('res-short-url').value = shortUrl;
+
+            document.getElementById('btn-open-watch').href = watchUrl;
+            document.getElementById('btn-open-short').href = shortUrl;
+
+            const timeBadge = document.getElementById('res-time-badge');
+            if (startSeconds > 0) {
+                timeBadge.classList.remove('hidden');
+                document.getElementById('res-time-text').textContent = formatSecondsReadable(startSeconds);
+            } else {
+                timeBadge.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Cập nhật kết quả khi người dùng tự thay đổi số giây bắt đầu
+         */
+        function updateCustomTime() {
+            if (!currentParsedData) return;
+            const secVal = parseInt(document.getElementById('custom-start-sec').value, 10);
+            const validSec = (!isNaN(secVal) && secVal > 0) ? secVal : 0;
+            
+            currentParsedData.startSeconds = validSec;
+            updateSingleOutputUI(currentParsedData.videoId, validSec);
+        }
+
+        /**
+         * Đặt lại khung xem trước về dạng ảnh thu nhỏ (Thumbnail)
+         */
+        function resetPreviewPlayer(videoId) {
+            isPlayerActive = false;
+            const thumbBox = document.getElementById('preview-thumbnail-box');
+            const iframeBox = document.getElementById('preview-iframe-box');
+            const thumbImg = document.getElementById('preview-thumbnail');
+            const toggleBtn = document.getElementById('toggle-player-btn');
+
+            thumbBox.classList.remove('hidden');
+            iframeBox.classList.add('hidden');
+            iframeBox.innerHTML = ''; // Dừng video đang phát nếu có
+            toggleBtn.textContent = 'Phát trực tiếp';
+
+            // Tải ảnh chất lượng cao từ YouTube, fallback sang hqdefault nếu video cũ không có maxres
+            thumbImg.src = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+            thumbImg.onerror = function() {
+                this.onerror = function() {
+                    this.src = 'https://placehold.co/640x360/0f172a/ffffff?text=Khong+co+anh+thu+nho';
+                };
+                this.src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+            };
+        }
+
+        /**
+         * Bật/Tắt trình phát video nhúng trực tiếp trong khung Preview
+         */
+        function toggleInteractivePlayer() {
+            if (!currentParsedData) return;
+            const thumbBox = document.getElementById('preview-thumbnail-box');
+            const iframeBox = document.getElementById('preview-iframe-box');
+            const toggleBtn = document.getElementById('toggle-player-btn');
+
+            if (!isPlayerActive) {
+                isPlayerActive = true;
+                thumbBox.classList.add('hidden');
+                iframeBox.classList.remove('hidden');
+                toggleBtn.textContent = 'Đóng trình phát';
+
+                const startParam = currentParsedData.startSeconds > 0 ? `&start=${currentParsedData.startSeconds}` : '';
+                iframeBox.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${currentParsedData.videoId}?autoplay=1${startParam}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            } else {
+                resetPreviewPlayer(currentParsedData.videoId);
+            }
+        }
+
+        /**
+         * Xử lý chuyển đổi hàng loạt (Batch Mode)
+         */
+        function processBatch(notify = false) {
+            const rawLines = document.getElementById('batch-input').value.split(/\r?\n/);
+            const format = document.getElementById('batch-format').value;
+            const results = [];
+
+            rawLines.forEach(line => {
+                const parsed = parseYouTubeInput(line);
+                if (parsed) {
+                    const { watchUrl, shortUrl } = buildYouTubeUrls(parsed.videoId, parsed.startSeconds);
+                    results.push(format === 'short' ? shortUrl : watchUrl);
+                }
+            });
+
+            document.getElementById('batch-output').value = results.join('\n');
+            document.getElementById('batch-count').textContent = results.length;
+
+            if (notify) {
+                if (results.length > 0) {
+                    showToast(`Đã chuyển đổi thành công ${results.length} đường dẫn!`);
+                } else {
+                    showToast('Không tìm thấy link YouTube Embed hợp lệ nào.', 'error');
+                }
+            }
+        }
+
+        /**
+         * Sao chép nội dung từ ô input/textarea bằng document.execCommand('copy')
+         */
+        function copyValue(elementId, successMsg) {
+            const el = document.getElementById(elementId);
+            if (!el || !el.value) {
+                showToast('Không có nội dung để sao chép!', 'error');
+                return;
+            }
+
+            el.select();
+            el.setSelectionRange(0, 99999); // Hỗ trợ thiết bị di động
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast(successMsg || 'Đã sao chép vào bộ nhớ tạm!');
+                } else {
+                    showToast('Không thể sao chép tự động. Vui lòng nhấn Ctrl+C.', 'error');
+                }
+            } catch (err) {
+                showToast('Lỗi trình duyệt khi sao chép.', 'error');
+            }
+            
+            // Bỏ chọn văn bản sau khi copy
+            window.getSelection().removeAllRanges();
+        }
+
+        /**
+         * Dán nội dung từ Clipboard vào ô nhập liệu
+         */
+        async function pasteFromClipboard(targetId) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const text = await navigator.clipboard.readText();
+                    if (text) {
+                        document.getElementById(targetId).value = text;
+                        if (targetId === 'single-input') handleSingleInput();
+                        showToast('Đã dán nội dung từ bộ nhớ tạm!');
+                    } else {
+                        showToast('Bộ nhớ tạm đang trống!', 'error');
+                    }
+                } else {
+                    showToast('Trình duyệt hạn chế quyền đọc Clipboard. Vui lòng nhấn Ctrl+V.', 'error');
+                }
+            } catch (e) {
+                showToast('Vui lòng nhấn Ctrl+V (hoặc chạm giữ -> Dán) vào ô nhập liệu.', 'error');
+            }
+        }
+
+        /**
+         * Xóa nhanh ô nhập liệu
+         */
+        function clearSingleInput() {
+            document.getElementById('single-input').value = '';
+            handleSingleInput();
+            document.getElementById('single-input').focus();
+        }
+
+        function clearBatchInput() {
+            document.getElementById('batch-input').value = '';
+            document.getElementById('batch-output').value = '';
+            document.getElementById('batch-count').textContent = '0';
+        }
+
+        /**
+         * Nạp dữ liệu mẫu để người dùng trải nghiệm nhanh
+         */
+        function fillSampleData() {
+            const isBatchVisible = !document.getElementById('section-batch').classList.contains('hidden');
+            
+            if (!isBatchVisible) {
+                document.getElementById('single-input').value = '<iframe width="560" height="315" src="https://www.youtube.com/embed/aqz-KE-bpKQ?start=65" title="YouTube video player" frameborder="0" allowfullscreen></iframe>';
+                handleSingleInput();
+                showToast('Đã nạp mã iframe mẫu!');
+            } else {
+                document.getElementById('batch-input').value = [
+                    'https://www.youtube.com/embed/dQw4w9WgXcQ?start=42',
+                    '<iframe src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" frameborder="0"></iframe>',
+                    'https://www.youtube.com/embed/jNQXAC9IVRw'
+                ].join('\n');
+                processBatch(true);
+            }
+        }
+
+        /**
+         * Quản lý Lịch sử chuyển đổi (Lưu trong LocalStorage)
+         */
+        function getHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCurrentToHistory() {
+            if (!currentParsedData) return;
+            addToHistory(currentParsedData.videoId, currentParsedData.startSeconds, true);
+        }
+
+        function addToHistory(videoId, startSeconds = 0, notify = false) {
+            let history = getHistory();
+            
+            // Loại bỏ mục trùng lặp (cùng videoId và cùng thời gian bắt đầu)
+            history = history.filter(item => !(item.videoId === videoId && item.startSeconds === startSeconds));
+
+            // Thêm mục mới lên đầu danh sách
+            history.unshift({
+                videoId,
+                startSeconds,
+                timestamp: Date.now()
+            });
+
+            // Giới hạn lưu tối đa 10 mục gần nhất
+            if (history.length > 10) {
+                history = history.slice(0, 10);
+            }
+
+            try {
+                localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(history));
+                renderHistory();
+                if (notify) showToast('Đã lưu vào lịch sử!');
+            } catch (e) {
+                // Bỏ qua nếu LocalStorage bị chặn
+            }
+        }
+
+        function clearHistory() {
+            localStorage.removeItem(STORAGE_HISTORY_KEY);
+            renderHistory();
+            showToast('Đã xóa toàn bộ lịch sử chuyển đổi.');
+        }
+
+        function loadFromHistory(videoId, startSeconds) {
+            switchMode('single');
+            const embedUrl = startSeconds > 0 
+                ? `https://www.youtube.com/embed/${videoId}?start=${startSeconds}`
+                : `https://www.youtube.com/embed/${videoId}`;
+            
+            document.getElementById('single-input').value = embedUrl;
+            handleSingleInput();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderHistory() {
+            const history = getHistory();
+            const listContainer = document.getElementById('history-list');
+            const emptyState = document.getElementById('history-empty');
+            const clearBtn = document.getElementById('clear-history-btn');
+
+            // Xóa các item cũ (giữ lại emptyState)
+            Array.from(listContainer.children).forEach(child => {
+                if (child.id !== 'history-empty') child.remove();
+            });
+
+            if (history.length === 0) {
+                emptyState.classList.remove('hidden');
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            clearBtn.classList.remove('hidden');
+
+            history.forEach(item => {
+                const { watchUrl } = buildYouTubeUrls(item.videoId, item.startSeconds);
+                const timeTag = item.startSeconds > 0 
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-[11px] font-medium">@ ${item.startSeconds}s</span>` 
+                    : '';
+
+                const row = document.createElement('div');
+                row.className = 'py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="https://img.youtube.com/vi/${item.videoId}/default.jpg" onerror="this.src='https://placehold.co/120x90/1e293b/ffffff?text=YT'" alt="Thumb" class="w-16 h-10 rounded-lg object-cover bg-slate-200 dark:bg-slate-800 shrink-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">${item.videoId}</span>
+                                ${timeTag}
+                            </div>
+                            <p class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">${watchUrl}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <button onclick="loadFromHistory('${item.videoId}', ${item.startSeconds})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors">
+                            Tải lại
+                        </button>
+                        <a href="${watchUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/50 text-xs font-medium text-red-600 dark:text-red-400 transition-colors flex items-center gap-1">
+                            Mở
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                        </a>
+                    </div>
+                `;
+                listContainer.appendChild(row);
+            });
+        }
+    </script>
+</body>
+</html>
